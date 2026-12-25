@@ -1,0 +1,61 @@
+#characters, #replay, #records button {cursor:pointer}
+#records {
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;
+  background:radial-gradient(ellipse at 45% 40%,#253551,#101e36 68%,#081328);
+  color:#302c28;overflow:auto;overscroll-behavior:contain;
+  --page:#f4f0e6;--accent:#903f36;
+}
+#records::backdrop {background:#0b162a}
+.folder {width:min(94%,1000px);margin:auto;padding:clamp(18px,4vh,50px) 0 44px}
+.controls {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#back {background:none;border:none;padding:12px 0;color:#ffedbd;font-size:1rem}
+#back::before {content:"";display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 0 1px 1px;transform:rotate(45deg);margin:0 10px 1px 4px}
+#people {display:flex;gap:3px;margin-right:4%}
+#people button {padding:13px clamp(14px,2.6vw,34px);border:0;border-radius:7px 7px 0 0;background:#c9c2b1;font-weight:600;color:#45413b}
+#people button:hover {background:#e7dfcb}
+#people button[aria-pressed=true] {color:var(--accent);background:var(--page);box-shadow:inset 0 4px var(--accent)}
+#records button:focus-visible {outline-color:#d5903e;outline-offset:-4px}
+.sheet {
+  position:relative;isolation:isolate;padding:clamp(24px,4.2vw,52px);
+  background:linear-gradient(96deg,#77694a10,transparent 12%,#fff6 62%,transparent),var(--page);
+  box-shadow:0 16px 50px #0005,0 4px 0 -1px #bcb5a5,0 8px 0 -2px #e8e0ce;
+  font-family:"Batang","AppleMyungjo","Noto Serif CJK KR",serif;
+}
+.sheet::before {content:"";position:absolute;inset:0;z-index:-1;background-image:var(--grain);opacity:.075}
+.sheet header {display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid;border-bottom:4px double;padding:12px 0}
+.sheet strong {font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:.08em}
+.sheet header span {color:#655c50;font-size:.95rem;letter-spacing:.07em}
+.spread {display:grid;grid-template-columns:44% 1fr;align-items:center;gap:6%;padding:42px 0}
+.stack {position:relative;width:90%;margin:auto;isolation:isolate}
+.stack::before {content:"";position:absolute;inset:0;background:white;transform:rotate(5deg) translate(2%,-1%);box-shadow:0 3px 10px #271a1030}
+.stack figure {margin:0;padding:3.5% 3.5% 8%;background:#fffef9;transform:rotate(-5deg);box-shadow:0 5px 14px #291d1733,0 1px 2px #33220530}
+.stack figure::after {content:"";position:absolute;width:37%;height:8%;top:-3%;left:32%;background:#d8c799a8;transform:rotate(8deg);box-shadow:0 1px 1px #615a4022;clip-path:polygon(0 0,100% 0,99% 20%,100% 40%,99% 66%,100% 100%,0 100%,1% 80%,0 60%,1% 39%)}
+.stack img {display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.story {border-left:2px solid #a24d42;padding-left:clamp(18px,3vw,38px);word-break:keep-all}
+.story h2 {font-size:clamp(1.9rem,3.4vw,2.8rem);margin:0;letter-spacing:-.045em}
+.caption {font:600 .95rem/1.6 sans-serif;color:var(--accent);margin:6px 0 20px}
+.story p {font-size:1.04rem;line-height:1.87;margin:0 0 14px;letter-spacing:-.015em}
+.story p:last-child {margin:0}
+.sheet dl {display:grid;grid-template-columns:1fr 1fr;column-gap:4%;border-top:2px solid #524c42;margin:0;font:1rem/1.65 sans-serif;word-break:keep-all}
+.sheet dl div {display:grid;grid-template-columns:4.4em 1fr;border-bottom:1px solid #b6ae9d;padding:15px 0}
+.sheet dt {font-weight:700;color:var(--accent)}
+.sheet dd {margin:0}
+@media(max-width:760px){
+  .folder {padding-top:6px}
+  .controls {flex-wrap:wrap;gap:4px}
+  #people {margin:0;width:100%}
+  #people button {flex:1;font-size:.94rem;padding:12px 0}
+  .sheet dl {grid-template-columns:1fr}
+  .sheet {padding:22px 5%}
+  .spread {display:block;padding:28px 0 24px}
+  .stack {width:66%;max-width:265px;margin:6px auto 34px}
+  .story {padding-left:15px}
+  .story p {font-size:1rem;line-height:1.8}
+  .sheet header span {font-size:.82rem}
+  .sheet dl div {grid-template-columns:3.9em 1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+  #records[open] .folder {animation:openSheet .45s ease-out}
+  .spread {animation:openSheet .25s ease-out}
+  @keyframes openSheet {from {opacity:0;transform:translateY(12px)}}
+}

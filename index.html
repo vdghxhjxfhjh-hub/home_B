@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07132e">
+<title>아직 그 집에 살아</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#07132e;color:#fff4d9;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main {position:relative;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 52% 68%,#162d52 0%,#0e2142 36%,#081630 67%,#050e24)}
+canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#paper {opacity:.085;mix-blend-mode:screen}
+h1, nav {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;white-space:nowrap}
+h1 {font-family:"Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif CJK KR",serif;font-size:clamp(1.65rem,min(7.9vw,10vh),5.3rem);font-weight:500;letter-spacing:.045em;text-shadow:0 0 28px #ffda8033;opacity:0}
+h1 span {color:#ffda72}
+nav {display:flex;gap:clamp(10px,2vw,30px);opacity:0;visibility:hidden}
+button {font:inherit;color:inherit}
+nav button {display:flex;align-items:center;justify-content:center;gap:clamp(6px,1vw,13px);font-weight:500;letter-spacing:.02em;font-size:clamp(.875rem,1.6vw,1.125rem);height:clamp(52px,8vh,66px);width:clamp(150px,42vw,236px);border-radius:50px;border:1px solid #f6d37e;background:#0c203e99;padding:0;transition:box-shadow .3s,transform .3s}
+nav button:last-child {background:#ffda78;border-color:#ffda78;color:#0a1a34}
+nav button:hover {transform:translateY(-2px);box-shadow:0 0 24px #ffda7822}
+svg {width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#replay {position:absolute;bottom:max(20px,env(safe-area-inset-bottom));right:clamp(16px,3vw,44px);background:#07152e88;border:1px solid #ffe19763;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;color:#ffe198;visibility:hidden}
+#replay:hover {background:#243654}
+button:focus-visible {outline:3px solid white;outline-offset:5px}
+@media(max-width:360px){nav button {width:44vw;font-size:.8rem;gap:4px}}
+</style>
+<link rel="stylesheet" href="records.css">
+<link rel="stylesheet" href="gallery.css?v=9">
+</head>
+<body>
+<main>
+<canvas id="paper" aria-hidden="true"></canvas>
+<canvas id="ink" aria-hidden="true"></canvas>
+<h1>아직 <span>그 집</span>에 살아</h1>
+<nav aria-label="작품 메뉴">
+<button type="button" id="characters" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-2a7.5 6 0 0 1 15 0v2Z"/></svg>캐릭터 보러가기</button>
+<button type="button" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 11.3c0 5.1-4.5 8.5-9.5 8.5-1.3 0-2.5-.2-3.7-.6L3 21l1.6-4.5a8 8 0 0 1-2.1-5.2c0-5 4.3-8.5 9.5-8.5s9.5 3.5 9.5 8.5Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.4"/></svg>대화하러 가기</button>
+</nav>
+<a href="home.html" id="secret" aria-label="서하의 작은 집" style="visibility:hidden;position:absolute;left:50%;top:75.5%;width:clamp(52px,9vmin,104px);height:clamp(54px,10vmin,110px);transform:translate(-50%,-85%);z-index:3"></a>
+<button id="replay" aria-label="인트로 다시 보기" title="인트로 다시 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg></button>
+</main>
+<script>
+const paper = document.querySelector('#paper');
+const ink = document.querySelector('#ink');
+const ctx = ink.getContext('2d');
+const title = document.querySelector('h1');
+const menu = document.querySelector('nav');
+const replay = document.querySelector('#replay');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let width, height, unit, paths, frame, start;
+const clamp = x => Math.min(1,Math.max(0,x));
+function ease(x) {
+  const t = clamp(x);
+  return t*t*(3-2*t);
+}
+function randomSequence(seed) {
+  return () => {
+    seed = Math.imul(seed,1664525)+1013904223 >>> 0;
+    return seed / 4294967296;
+  };
+}
+function resize() {
+  width = ink.clientWidth;
+  height = ink.clientHeight;
+  unit = Math.min(width*1.5,height,1050);
+  const ratio = Math.min(devicePixelRatio,2);
+  ink.width = Math.round(width*ratio);
+  ink.height = Math.round(height*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  paper.width = width;
+  paper.height = height;
+  const grain = paper.getContext('2d');
+  const pixels = grain.createImageData(width,height);
+  const rand = randomSequence(13);
+  for(let i=0;i<pixels.data.length;i+=4) {
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=rand()*118;
+    pixels.data[i+3]=255;
+  }
+  grain.putImageData(pixels,0,0);
+  const x = width/2, y = height*.755;
+  const u = unit*.001;
+  // Coordinates for the ink ribbons are relative to the viewport.
+  const upper = [
+    [-.06,.30],[.09,.33,.30,.055,.19,.088],
+    [.08,.122,.16,.315,.38,.19],[.52,.107,.55,-.025,.73,-.04]
+  ];
+  const lower = [
+    [1.07,.61],[.89,.61,.79,.985,.93,.881],
+    [1.015,.808,.84,.755,.72,.87],[.56,1.02,.29,.79,.19,.91],
+    [.10,1.02,.38,1.03,.32,.85],[.28,.73,.08,.71,-.06,.87]
+  ];
+  function ribbon(data) {
+    const points=data.map(row=>row.map((v,i)=>v*(i%2 ? height : width)));
+    return sample(points);
+  }
+  paths=[
+    [ribbon(upper),0,1290,10*u+2],
+    [ribbon(lower),700,1650,13*u+2],
+    [sample([[-30,height*.91],[width*.18,height*.92,x-150*u,y-8*u,x-48*u,y],
+      [x-20*u,y+3*u,x+8*u,y,x+42*u,y],
+      [x+120*u,y-4*u,width*.82,height*.94,width+30,height*.94]]),1630,1080,3*u+1],
+    [sample([[x-35*u,y],[x-35*u,y-45*u],[x+1*u,y-76*u],[x+36*u,y-46*u],
+      [x+36*u,y],[x-35*u,y]]),2120,550,3*u],
+    [sample([[x-48*u,y-35*u],[x,y-78*u],[x+46*u,y-36*u]]),2360,330,4*u],
+    [sample([[x+20*u,y-61*u],[x+20*u,y-81*u],[x+29*u,y-81*u],[x+29*u,y-53*u]]),2480,250,2.6*u]
+  ];
+}
+function sample(rows) {
+  const points=[rows[0]];
+  for(const row of rows.slice(1)) {
+    const [x,y]=points.at(-1);
+    const count=row.length===2 ? 35 : 200;
+    for(let i=1;i<=count;i++) {
+      const t=i/count, s=1-t;
+      points.push([x,y].map((v,k)=>row.length===2 ? v*s+row[k]*t :
+        s*s*s*v+3*s*s*t*row[k]+3*s*t*t*row[k+2]+t*t*t*row[k+4]));
+    }
+  }
+  return points;
+}
+// Vary pressure along the path and separate individual bristles at the edges.
+function brush(points,amount,size) {
+  const count=Math.floor((points.length-1)*amount);
+  if(!count) return;
+  const rand=randomSequence(301);
+  const edge=[];
+  for(let i=0;i<=count;i++) {
+    const a=points[Math.max(0,i-1)], b=points[Math.min(points.length-1,i+1)];
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const pressure=.54+.29*Math.sin(i*.031)+.16*Math.sin(i*.066)+rand()*.12;
+    const radius=size*pressure*.7;
+    edge.push([Math.sin(angle)*radius,-Math.cos(angle)*radius]);
+  }
+  ctx.fillStyle='#ffd153';
+  ctx.beginPath();
+  for(let i=0;i<=count;i++)ctx.lineTo(points[i][0]+edge[i][0],points[i][1]+edge[i][1]);
+  for(let i=count;i>=0;i--)ctx.lineTo(points[i][0]-edge[i][0],points[i][1]-edge[i][1]);
+  ctx.fill();
+  if(size<4)return;
+  for(const offset of [-1.65,-1.28,-.6,.3,1.18,1.7]) {
+    ctx.beginPath();
+    ctx.strokeStyle=Math.abs(offset)<1?'#fff3a15c':'#ffd866a3';
+    ctx.lineWidth=Math.max(.55,size*.073);
+    for(let i=0;i<=count;i++) {
+      const spread=offset+.18*Math.sin(i*.08)+rand()*.13;
+      ctx.lineTo(points[i][0]+edge[i][0]*spread,points[i][1]+edge[i][1]*spread);
+    }
+    ctx.stroke();
+  }
+}
+function sky() {
+  const rand=randomSequence(27);
+  ctx.fillStyle='#ffe3a2';
+  for(let i=0;i<155;i++) {
+    const x=rand()*width,y=rand()*height;
+    ctx.globalAlpha=(.16+rand()*.6)*(Math.abs(y/height-.5)<.12?.35:1);
+    ctx.beginPath();
+    ctx.arc(x,y,rand()*1.05+.15,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  for(const [x,y,r] of [[.12,.39,5],[.36,.12,4],[.64,.28,5],[.86,.35,3],[.29,.68,4],[.76,.62,6],[.43,.84,3]]) {
+    ctx.save();
+    ctx.translate(width*x,height*y);
+    ctx.beginPath();
+    for(let i=0;i<4;i++) {
+      ctx.moveTo(0,-r*1.5);
+      ctx.quadraticCurveTo(0,0,r,0);
+      ctx.lineTo(0,0);
+      ctx.fill();
+      ctx.rotate(Math.PI/2);
+    }
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(width*.808,height*.168);
+  const r=unit*.022;
+  ctx.beginPath();
+  ctx.arc(0,0,r,-.38,4.32);
+  ctx.bezierCurveTo(-r*.7,r*.08,r*.25,r*.53,r*.93,-r*.37);
+  ctx.fill();
+  ctx.restore();
+}
+function draw(t) {
+  ctx.clearRect(0,0,width,height);
+  sky();
+  for(const [points,delay,duration,size] of paths) {
+    brush(points,ease((t-delay)/duration),size);
+  }
+  ctx.save();
+  ctx.translate(width/2,height*.755);
+  ctx.scale(unit/1000,unit/1000);
+  ctx.globalAlpha=ease((t-2540)/440);
+  ctx.fillStyle='#ffe18a';
+  ctx.shadowColor='#ffbd42';
+  ctx.shadowBlur=18;
+  ctx.fillRect(-25,-34,7,7);
+  ctx.fillRect(-16,-34,7,7);
+  ctx.fillRect(-25,-25,7,7);
+  ctx.fillRect(-16,-25,7,7);
+  ctx.strokeStyle='#ffda77';
+  ctx.lineWidth=2;
+  ctx.strokeRect(6,-31,18,31);
+  ctx.fillRect(10,-16,3,3);
+  ctx.restore();
+  const appear=ease((t-2030)/920);
+  const fade=ease((t-5440)/820);
+  title.style.opacity=appear*(1-fade);
+  title.style.filter='blur('+((1-appear+fade)*6)+'px)';
+  const reveal=ease((t-6310)/750);
+  menu.style.opacity=reveal;
+  menu.style.visibility=reveal?'visible':'hidden';
+  menu.style.translate='0 '+(1-reveal)*12+'px';
+  replay.style.visibility=reveal===1?'visible':'hidden';
+  document.getElementById("secret").style.visibility=t>2900?"visible":"hidden";
+}
+function animate(now) {
+  const t=now-start;
+  draw(t);
+  if(t<7100)frame=requestAnimationFrame(animate);
+}
+function play() {
+  cancelAnimationFrame(frame);
+  start=performance.now();
+  draw(0);
+  frame=requestAnimationFrame(animate);
+}
+window.addEventListener('resize',()=>{
+  resize();
+  draw(performance.now()-start);
+});
+replay.addEventListener('click',play);
+resize();
+if(reduced.matches) {
+  start=performance.now()-7200;
+  draw(7200);
+} else play();
+</script>
+<dialog id="records" aria-label="인물 기록">
+  <div class="folder">
+    <div class="controls">
+      <button id="back" autofocus>로비로 돌아가기</button>
+      <div id="people" role="group" aria-label="인물 선택"></div>
+    </div>
+    <article class="sheet">
+      <header><strong>인물 기록</strong><span>아직 그 집에 살아</span></header>
+      <div id="entry" aria-live="polite" aria-atomic="true"></div>
+    </article>
+    <section id="gallery" class="sheet" hidden aria-label="이미지 미리보기">
+      <header><strong>이미지 미리보기</strong><span id="owner"></span></header>
+      <div class="album">
+        <div class="toolbar">
+          <div id="scene" aria-live="polite"></div>
+          <form id="lookup" role="search">
+            <input id="keyword" type="search" aria-label="이미지 번호 또는 키워드" placeholder="번호 또는 키워드" autocomplete="off">
+            <button aria-label="검색"></button>
+          </form>
+        </div>
+        <div class="viewer">
+          <img id="largePhoto" alt="">
+          <button id="dismiss" aria-label="큰 이미지 닫기"></button>
+        </div>
+        <div class="rail">
+          <button id="prevPhotos" aria-label="이전 썸네일"></button>
+          <div id="thumbs" aria-label="장면 목록"></div>
+          <button id="nextPhotos" aria-label="다음 썸네일"></button>
+        </div>
+        <div class="foot"><span id="count"></span>
+        </div>
+        <div id="notice" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</dialog>
+<script src="photos.js"></script>
+<script src="gallery.js?v=9"></script>
+<script src="records.js"></script>
+</body>
+</html>
